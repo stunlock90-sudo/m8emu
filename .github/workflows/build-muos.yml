@@ -38,7 +38,7 @@ jobs:
 
       - name: Stage .muxapp directory structure
         run: |
-          STAGE="stage/MUOS/application/m8emu"
+          STAGE="stage/m8emu"
           mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/firmware"
 
           # Find the compiled executable outside CMakeFiles
@@ -49,24 +49,25 @@ jobs:
           # Copy any shared libraries built inside build/ (e.g. libm8rt.so)
           find build -path "*/CMakeFiles/*" -prune -o -type f -name "*.so*" -exec cp -L {} "$STAGE/lib/" \;
 
-          # Copy converted firmware .bin (and original .hex) so it's ready out of the box
+          # Copy converted firmware .bin (and original .hex)
           cp M8_V6_5_2C_HEADLESS.hex "$STAGE/firmware/"
           find build -type f -name "*.bin" -exec cp {} "$STAGE/firmware/" \;
 
-          # Copy launcher script
-          cp mux_launch.sh "$STAGE/mux_launch.sh"
+          # Copy launcher script with Unix LF endings
+          tr -d '\r' < mux_launch.sh > "$STAGE/mux_launch.sh"
           chmod +x "$STAGE/mux_launch.sh"
 
-          # Bundle system shared libs like libunicorn/libSDL3 (dereferenced for exFAT)
-          ldd "$STAGE/bin/m8emu" | awk '/=> \// {print $3}' | grep -E "unicorn|SDL" | while read -r lib; do
+          # Bundle dynamic linker and required runtime libraries (dereferenced for exFAT)
+          cp -L /lib/ld-linux-aarch64.so.1 "$STAGE/lib/"
+          ldd "$STAGE/bin/m8emu" | awk '/=> \// {print $3}' | while read -r lib; do
             cp -L "$lib" "$STAGE/lib/"
           done
-
 
       - name: Package m8emu.muxapp
         run: |
           cd stage
-          zip -r ../m8emu.muxapp MUOS
+          zip -r ../m8emu.muxapp m8emu
+
 
       - name: Upload .muxapp artifact
         uses: actions/upload-artifact@v4
