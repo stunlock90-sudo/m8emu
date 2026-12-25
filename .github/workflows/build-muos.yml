@@ -23,13 +23,15 @@ jobs:
 
       - name: Build m8emu
         run: |
-          curl -fsSL -o M8_V6_5_2C_HEADLESS.hex \
-            "https://github.com/Dirtywave/M8HeadlessFirmware/blob/main/Releases/M8_V6_5_2C_HEADLESS.hex"
+          git clone --depth 1 https://github.com /tmp/m8fw
+          HEX_PATH=$(find /tmp/m8fw -name "M8_V6_5_2C_HEADLESS.hex" | head -n 1)
+          cp "$HEX_PATH" M8_V6_5_2C_HEADLESS.hex
 
           cmake -B build \
             -DCMAKE_BUILD_TYPE=Release \
             -DM8_FIRMWARE="$(pwd)/M8_V6_5_2C_HEADLESS.hex"
           cmake --build build -j$(nproc)
+
 
       - name: Stage .muxapp directory structure
         run: |
