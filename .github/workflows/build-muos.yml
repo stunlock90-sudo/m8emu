@@ -41,9 +41,13 @@ jobs:
           STAGE="stage/MUOS/application/m8emu"
           mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/firmware"
 
-          # Find and copy the compiled binary
-          BIN_PATH=$(find build -type f -name "m8emu" -executable | head -n 1)
+          # Find the compiled executable outside CMakeFiles
+          BIN_PATH=$(find build -path "*/CMakeFiles/*" -prune -o -type f -executable ! -name "*.so*" -print | head -n 1)
+          echo "Found binary: $BIN_PATH"
           cp "$BIN_PATH" "$STAGE/bin/m8emu"
+
+          # Copy any shared libraries built inside build/ (e.g. libm8rt.so)
+          find build -path "*/CMakeFiles/*" -prune -o -type f -name "*.so*" -exec cp -L {} "$STAGE/lib/" \;
 
           # Copy converted firmware .bin (and original .hex) so it's ready out of the box
           cp M8_V6_5_2C_HEADLESS.hex "$STAGE/firmware/"
@@ -53,10 +57,11 @@ jobs:
           cp mux_launch.sh "$STAGE/mux_launch.sh"
           chmod +x "$STAGE/mux_launch.sh"
 
-          # Bundle libunicorn and non-system shared libs (dereferenced for exFAT)
-          ldd "$STAGE/bin/m8emu" | awk '/=> \// {print $3}' | grep -E "unicorn" | while read -r lib; do
+          # Bundle system shared libs like libunicorn/libSDL3 (dereferenced for exFAT)
+          ldd "$STAGE/bin/m8emu" | awk '/=> \// {print $3}' | grep -E "unicorn|SDL" | while read -r lib; do
             cp -L "$lib" "$STAGE/lib/"
           done
+
 
       - name: Package m8emu.muxapp
         run: |
