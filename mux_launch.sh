@@ -16,27 +16,16 @@ echo "--- Starting m8emu at $(date) ---"
 GOV_SAVE=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)
 echo performance > /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null
 
-# Point to bundled Unicorn/SDL libraries
-export LD_LIBRARY_PATH="$APP_DIR/lib:$LD_LIBRARY_PATH"
 export SDL_VIDEODRIVER=kmsdrm
 export SDL_AUDIODRIVER=alsa
 export SDL_GAMECONTROLLERCONFIG_FILE="/usr/lib/gamecontrollerdb.txt"
 
 HEX_FILE="$APP_DIR/firmware/M8_V6_5_2C_HEADLESS.hex"
 
-if [ ! -f "$HEX_FILE" ]; then
-    echo "ERROR: Missing $HEX_FILE"
-    exit 1
-fi
-
-chmod +x "$APP_DIR/bin/m8emu" 2>/dev/null
-
-# Run m8emu (use explicit dynamic linker fallback in case exFAT blocks +x)
-if [ -x "$APP_DIR/bin/m8emu" ]; then
-    "$APP_DIR/bin/m8emu" "$HEX_FILE"
-else
-    /lib/ld-linux-aarch64.so.1 "$APP_DIR/bin/m8emu" "$HEX_FILE"
-fi
+# Copy bundled dynamic linker to /tmp so exFAT permissions don't block execution
+cp "$APP_DIR/lib/ld-linux-aarch64.so.1" /tmp/ld.so
+chmod +x /tmp/ld.so
+/tmp/ld.so --library-path "$APP_DIR/lib" "$APP_DIR/bin/m8emu" "$HEX_FILE"
 
 # Restore original CPU governor on exit
 if [ -n "$GOV_SAVE" ]; then
