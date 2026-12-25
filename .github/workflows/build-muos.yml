@@ -1,0 +1,60 @@
+name: Build m8emu for MustardOS (ARM64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-muxapp:
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config git zip \
+            libsdl2-dev libasound2-dev libunicorn-dev
+
+      - name: Build m8emu
+        run: |
+          if [ -f CMakeLists.txt ]; then
+            cmake -B build -DCMAKE_BUILD_TYPE=Release
+            cmake --build build -j$(nproc)
+          else
+            make -j$(nproc)
+          fi
+
+      - name: Stage .muxapp directory structure
+        run: |
+          STAGE="stage/MUOS/application/m8emu"
+          mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/firmware"
+
+          # Find and copy the compiled binary
+          BIN_PATH=$(find build . -maxdepth 3 -type f -name "m8emu" -executable | head -n 1)
+          cp "$BIN_PATH" "$STAGE/bin/m8emu"
+
+          # Copy launcher script
+          cp mux_launch.sh "$STAGE/mux_launch.sh"
+          chmod +x "$STAGE/mux_launch.sh"
+
+          # Bundle libunicorn and non-system shared libs (dereferenced for exFAT)
+          ldd "$STAGE/bin/m8emu" | awk '/=> \// {print $3}' | grep -E "unicorn" | while read -r lib; do
+            cp -L "$lib" "$STAGE/lib/"
+          done
+
+      - name: Package m8emu.muxapp
+        run: |
+          cd stage
+          zip -r ../m8emu.muxapp MUOS
+
+      - name: Upload .muxapp artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: m8emu-muxapp
+          path: m8emu.muxapp
