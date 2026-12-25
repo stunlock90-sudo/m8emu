@@ -24,7 +24,7 @@ jobs:
       - name: Build m8emu
         run: |
           curl -fsSL -o M8_V6_5_2C_HEADLESS.hex \
-            "https://githubusercontent.com"
+            "https://github.com/Dirtywave/M8HeadlessFirmware/blob/main/Releases/M8_V6_5_2C_HEADLESS.hex"
 
           cmake -B build \
             -DCMAKE_BUILD_TYPE=Release \
