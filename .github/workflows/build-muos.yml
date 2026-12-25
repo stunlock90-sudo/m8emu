@@ -34,8 +34,6 @@ jobs:
             -DM8_FIRMWARE="$(pwd)/M8_V6_5_2C_HEADLESS.hex"
           cmake --build build -j$(nproc)
 
-
-
       - name: Stage .muxapp directory structure
         run: |
           STAGE="stage/m8emu"
@@ -67,7 +65,6 @@ jobs:
         run: |
           cd stage
           zip -r ../m8emu.muxapp m8emu
-
 
       - name: Upload .muxapp artifact
         uses: actions/upload-artifact@v4
