@@ -22,8 +22,10 @@ jobs:
             libsdl2-dev libasound2-dev libunicorn-dev
 
       - name: Build m8emu
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git clone --depth 1 https://github.com /tmp/m8fw
+          gh repo clone Dirtywave/M8HeadlessFirmware /tmp/m8fw -- --depth 1
           HEX_PATH=$(find /tmp/m8fw -name "M8_V6_5_2C_HEADLESS.hex" | head -n 1)
           cp "$HEX_PATH" M8_V6_5_2C_HEADLESS.hex
 
@@ -31,6 +33,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DM8_FIRMWARE="$(pwd)/M8_V6_5_2C_HEADLESS.hex"
           cmake --build build -j$(nproc)
+
 
 
       - name: Stage .muxapp directory structure
