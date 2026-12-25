@@ -39,9 +39,19 @@ jobs:
           STAGE="stage/m8emu"
           mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/firmware"
 
-          # Find the compiled executable outside CMakeFiles
-          BIN_PATH=$(find build -path "*/CMakeFiles/*" -prune -o -type f -executable ! -name "*.so*" -print | head -n 1)
-          echo "Found binary: $BIN_PATH"
+          # Find the actual compiled ELF executable inside build/
+          BIN_PATH=""
+          for f in $(find build -path "*/CMakeFiles/*" -prune -o -type f -executable -print); do
+            if file "$f" | grep -q "ELF.*executable\|ELF.*shared object"; then
+              if ! echo "$f" | grep -q "\.so"; then
+                BIN_PATH="$f"
+                break
+              fi
+            fi
+          done
+
+          echo "Selected ELF binary: $BIN_PATH"
+          file "$BIN_PATH"
           cp "$BIN_PATH" "$STAGE/bin/m8emu"
 
           # Copy any shared libraries built inside build/ (e.g. libm8rt.so)
