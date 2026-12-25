@@ -23,12 +23,13 @@ jobs:
 
       - name: Build m8emu
         run: |
-          if [ -f CMakeLists.txt ]; then
-            cmake -B build -DCMAKE_BUILD_TYPE=Release
-            cmake --build build -j$(nproc)
-          else
-            make -j$(nproc)
-          fi
+          curl -fsSL -o M8_V6_5_2C_HEADLESS.hex \
+            "https://githubusercontent.com"
+
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DM8_FIRMWARE="$(pwd)/M8_V6_5_2C_HEADLESS.hex"
+          cmake --build build -j$(nproc)
 
       - name: Stage .muxapp directory structure
         run: |
@@ -36,8 +37,12 @@ jobs:
           mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/firmware"
 
           # Find and copy the compiled binary
-          BIN_PATH=$(find build . -maxdepth 3 -type f -name "m8emu" -executable | head -n 1)
+          BIN_PATH=$(find build -type f -name "m8emu" -executable | head -n 1)
           cp "$BIN_PATH" "$STAGE/bin/m8emu"
+
+          # Copy converted firmware .bin (and original .hex) so it's ready out of the box
+          cp M8_V6_5_2C_HEADLESS.hex "$STAGE/firmware/"
+          find build -type f -name "*.bin" -exec cp {} "$STAGE/firmware/" \;
 
           # Copy launcher script
           cp mux_launch.sh "$STAGE/mux_launch.sh"
